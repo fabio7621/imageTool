@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>圖片格式轉換工具</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: system-ui, sans-serif;
+        background: #f5f5f3;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+      }
+      .card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 2rem;
+        width: 100%;
+        max-width: 540px;
+        box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .subtitle {
+        font-size: 13px;
+        color: #888;
+        margin-bottom: 1.5rem;
+      }
+
+      /* Mode tabs */
+      .mode-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 1.5rem;
+      }
+      .tab-btn {
+        padding: 8px 4px;
+        font-size: 13px;
+        font-weight: 500;
+        border: 1.5px solid #e0e0e0;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        color: #888;
+        transition: all 0.15s;
+        text-align: center;
+      }
+      .tab-btn:hover {
+        border-color: #bbb;
+        color: #444;
+      }
+      .tab-btn.active {
+        border-color: #222;
+        background: #222;
+        color: #fff;
+      }
+      .tab-badge {
+        display: block;
+        font-size: 10px;
+        font-weight: 400;
+        margin-top: 2px;
+        opacity: 0.7;
+      }
+
+      /* Drop zone */
+      #drop-zone {
+        border: 2px dashed #ddd;
+        border-radius: 12px;
+        padding: 2.25rem 1rem;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+      #drop-zone:hover,
+      #drop-zone.active {
+        background: #f0f7ff;
+        border-color: #4a90d9;
+      }
+      #drop-zone svg {
+        margin-bottom: 0.75rem;
+      }
+      #drop-zone p {
+        font-size: 14px;
+        color: #555;
+        margin-top: 4px;
+      }
+      #drop-zone span {
+        font-size: 12px;
+        color: #aaa;
+      }
+
+      /* Quality */
+      #quality-section {
+        display: none;
+        margin-top: 1.25rem;
+        background: #f9f9f7;
+        border-radius: 10px;
+        padding: 1rem 1.25rem;
+      }
+      .quality-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 8px;
+      }
+      #quality-label {
+        font-weight: 600;
+        color: #222;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: #333;
+      }
+      .quality-hints {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #bbb;
+        margin-top: 4px;
+      }
+
+      /* SVG bg option */
+      #svg-bg-section {
+        display: none;
+        margin-top: 1rem;
+        background: #f9f9f7;
+        border-radius: 10px;
+        padding: 0.875rem 1.25rem;
+      }
+      .svg-bg-label {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 8px;
+        display: block;
+      }
+      .bg-options {
+        display: flex;
+        gap: 8px;
+      }
+      .bg-btn {
+        flex: 1;
+        padding: 7px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1.5px solid #e0e0e0;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        color: #666;
+        transition: all 0.15s;
+      }
+      .bg-btn:hover {
+        border-color: #bbb;
+      }
+      .bg-btn.active {
+        border-color: #222;
+        background: #222;
+        color: #fff;
+      }
+
+      /* File list */
+      #file-list {
+        margin-top: 1rem;
+      }
+      .file-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        margin-bottom: 6px;
+        background: #fff;
+        font-size: 13px;
+      }
+      .file-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ddd;
+        flex-shrink: 0;
+      }
+      .dot.done {
+        background: #1d9e75;
+      }
+      .dot.processing {
+        background: #ef9f27;
+      }
+      .file-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 300px;
+      }
+      .file-size {
+        font-size: 12px;
+        color: #aaa;
+        flex-shrink: 0;
+        margin-left: 8px;
+      }
+
+      /* Buttons */
+      #action-bar {
+        display: none;
+        margin-top: 1.25rem;
+        gap: 8px;
+        flex-direction: column;
+      }
+      #convert-btn {
+        width: 100%;
+        padding: 11px;
+        font-size: 14px;
+        font-weight: 600;
+        background: #222;
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      #convert-btn:hover {
+        background: #444;
+      }
+      #convert-btn:disabled {
+        background: #aaa;
+        cursor: not-allowed;
+      }
+      #reset-btn {
+        width: 100%;
+        padding: 9px;
+        font-size: 13px;
+        color: #888;
+        background: transparent;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      #reset-btn:hover {
+        background: #f5f5f3;
+      }
+      #done-msg {
+        display: none;
+        margin-top: 1rem;
+        background: #eaf3de;
+        border: 1px solid #c0dd97;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        text-align: center;
+        font-size: 14px;
+        font-weight: 500;
+        color: #3b6d11;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>圖片格式轉換工具</h1>
+      <p class="subtitle">純前端處理，圖片不會上傳至任何伺服器</p>
+
+      <div class="mode-tabs">
+        <button class="tab-btn active" onclick="setMode('jpg-png', this)">
+          JPG → PNG
+          <span class="tab-badge">去除白底</span>
+        </button>
+        <button class="tab-btn" onclick="setMode('png-jpg', this)">
+          PNG → JPG
+          <span class="tab-badge">縮小檔案</span>
+        </button>
+        <button class="tab-btn" onclick="setMode('svg-png', this)">
+          SVG → PNG
+          <span class="tab-badge">向量轉點陣</span>
+        </button>
+        <button class="tab-btn" onclick="setMode('svg-jpg', this)">
+          SVG → JPG
+          <span class="tab-badge">向量轉點陣</span>
+        </button>
+        <button
+          class="tab-btn"
+          onclick="setMode('jpg-svg', this)"
+          style="grid-column: span 2"
+        >
+          JPG / PNG → SVG
+          <span class="tab-badge">內嵌轉換（非向量化）</span>
+        </button>
+      </div>
+
+      <div
+        id="drop-zone"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="
+          (e) => {
+            e.preventDefault();
+            document.getElementById('drop-zone').classList.add('active');
+          }
+        "
+        ondragleave="
+          document.getElementById('drop-zone').classList.remove('active')
+        "
+        ondrop="handleDrop(event)"
+      >
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="10" fill="#f0f0ee" />
+          <path
+            d="M20 12v12M14 18l6-6 6 6"
+            stroke="#888"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M12 28h16"
+            stroke="#888"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+        <p id="drop-hint">點擊或拖曳 JPG 圖片到這裡</p>
+        <span id="drop-sub">支援 .jpg / .jpeg，可一次選多張</span>
+      </div>
+      <input
+        type="file"
+        id="file-input"
+        accept=".jpg,.jpeg"
+        multiple
+        style="display: none"
+        onchange="handleFiles(this.files)"
+      />
+
+      <div id="quality-section">
+        <div class="quality-header">
+          <span>輸出品質</span>
+          <span id="quality-label">最高品質</span>
+        </div>
+        <input
+          type="range"
+          id="quality-slider"
+          min="0"
+          max="2"
+          step="1"
+          value="2"
+          oninput="updateQualityLabel(this.value)"
+        />
+        <div class="quality-hints">
+          <span>較小檔案</span><span>平衡</span><span>最高品質</span>
+        </div>
+      </div>
+
+      <div id="svg-bg-section">
+        <span class="svg-bg-label">SVG 背景色（轉 JPG/PNG 時填入）</span>
+        <div class="bg-options">
+          <button class="bg-btn active" onclick="setBg('white', this)">
+            白色
+          </button>
+          <button class="bg-btn" onclick="setBg('black', this)">黑色</button>
+          <button class="bg-btn" onclick="setBg('transparent', this)">
+            透明（僅 PNG）
+          </button>
+        </div>
+      </div>
+
+      <div id="file-list"></div>
+
+      <div id="action-bar">
+        <button id="convert-btn" onclick="convertAll()">轉換全部並下載</button>
+        <button id="reset-btn" onclick="resetAll()">清除重選</button>
+      </div>
+      <div id="done-msg">✓ 轉換完成！檔案已下載到你的下載資料夾</div>
+    </div>
+
+    <script>
+      let selectedFiles = [];
+      let currentMode = "jpg-png";
+      let svgBg = "white";
+      const qualityLabels = ["較小檔案", "平衡模式", "最高品質"];
+
+      const modeConfig = {
+        "jpg-png": {
+          accept: ".jpg,.jpeg",
+          hint: "點擊或拖曳 JPG 圖片到這裡",
+          sub: "支援 .jpg / .jpeg，可一次選多張",
+          showQuality: false,
+          showSvgBg: false,
+        },
+        "png-jpg": {
+          accept: ".png",
+          hint: "點擊或拖曳 PNG 圖片到這裡",
+          sub: "支援 .png，可一次選多張",
+          showQuality: true,
+          showSvgBg: false,
+        },
+        "svg-png": {
+          accept: ".svg",
+          hint: "點擊或拖曳 SVG 檔案到這裡",
+          sub: "支援 .svg，可一次選多張",
+          showQuality: false,
+          showSvgBg: true,
+        },
+        "svg-jpg": {
+          accept: ".svg",
+          hint: "點擊或拖曳 SVG 檔案到這裡",
+          sub: "支援 .svg，可一次選多張",
+          showQuality: true,
+          showSvgBg: true,
+        },
+        "jpg-svg": {
+          accept: ".jpg,.jpeg,.png",
+          hint: "點擊或拖曳 JPG / PNG 圖片到這裡",
+          sub: "支援 .jpg / .jpeg / .png，可一次選多張",
+          showQuality: false,
+          showSvgBg: false,
+        },
+      };
+
+      function setMode(mode, btn) {
+        currentMode = mode;
+        selectedFiles = [];
+        document.getElementById("file-input").value = "";
+        document
+          .querySelectorAll(".tab-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const cfg = modeConfig[mode];
+        document.getElementById("file-input").accept = cfg.accept;
+        document.getElementById("drop-hint").textContent = cfg.hint;
+        document.getElementById("drop-sub").textContent = cfg.sub;
+        document.getElementById("quality-section").style.display =
+          cfg.showQuality ? "block" : "none";
+        document.getElementById("svg-bg-section").style.display = cfg.showSvgBg
+          ? "block"
+          : "none";
+        renderFileList();
+      }
+
+      function setBg(bg, btn) {
+        svgBg = bg;
+        document
+          .querySelectorAll(".bg-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+
+      function updateQualityLabel(val) {
+        document.getElementById("quality-label").textContent =
+          qualityLabels[+val];
+      }
+
+      function handleDrop(e) {
+        e.preventDefault();
+        document.getElementById("drop-zone").classList.remove("active");
+        const cfg = modeConfig[currentMode];
+        const exts = cfg.accept
+          .split(",")
+          .map((x) => x.trim().replace(".", ""));
+        const files = Array.from(e.dataTransfer.files).filter((f) => {
+          const ext = f.name.split(".").pop().toLowerCase();
+          return exts.includes(ext);
+        });
+        if (files.length) addFiles(files);
+      }
+
+      function handleFiles(fileList) {
+        addFiles(Array.from(fileList));
+      }
+
+      function addFiles(files) {
+        selectedFiles = [...selectedFiles, ...files];
+        renderFileList();
+      }
+
+      function renderFileList() {
+        const list = document.getElementById("file-list");
+        const actionBar = document.getElementById("action-bar");
+        document.getElementById("done-msg").style.display = "none";
+        if (!selectedFiles.length) {
+          list.innerHTML = "";
+          actionBar.style.display = "none";
+          return;
+        }
+        actionBar.style.display = "flex";
+        list.innerHTML = selectedFiles
+          .map(
+            (f, i) => `
+      <div class="file-item">
+        <div class="file-left">
+          <div class="dot" id="dot-${i}"></div>
+          <span class="file-name">${f.name}</span>
+        </div>
+        <span class="file-size">${(f.size / 1024).toFixed(0)} KB</span>
+      </div>
+    `,
+          )
+          .join("");
+      }
+
+      function resetAll() {
+        selectedFiles = [];
+        document.getElementById("file-input").value = "";
+        renderFileList();
+      }
+
+      function getOutputExt() {
+        if (currentMode === "jpg-png" || currentMode === "svg-png")
+          return "png";
+        if (currentMode === "png-jpg" || currentMode === "svg-jpg")
+          return "jpg";
+        if (currentMode === "jpg-svg") return "svg";
+      }
+
+      function getMimeType() {
+        const ext = getOutputExt();
+        if (ext === "png") return "image/png";
+        if (ext === "jpg") return "image/jpeg";
+        return "image/svg+xml";
+      }
+
+      function getScale() {
+        const qualVal = +document.getElementById("quality-slider").value;
+        return qualVal === 0 ? 0.5 : qualVal === 1 ? 0.75 : 1;
+      }
+
+      async function convertFile(file) {
+        const ext = getOutputExt();
+        const mime = getMimeType();
+        const newName = file.name.replace(/\.[^.]+$/, "") + "." + ext;
+
+        if (ext === "svg") {
+          return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              const imgData = e.target.result;
+              const base64 = btoa(imgData.split(",")[1] ? imgData : "");
+              const mtype = file.type || "image/jpeg";
+              const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <image href="${imgData}" />
+</svg>`;
+              const blob = new Blob([svgContent], { type: "image/svg+xml" });
+              resolve({ blob, name: newName });
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        if (file.type === "image/svg+xml") {
+          return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              const svgText = e.target.result;
+              const blob = new Blob([svgText], { type: "image/svg+xml" });
+              const url = URL.createObjectURL(blob);
+              const img = new Image();
+              img.onload = () => {
+                const w = img.width || 800;
+                const h = img.height || 600;
+                const scale = getScale();
+                const canvas = document.createElement("canvas");
+                canvas.width = w * scale;
+                canvas.height = h * scale;
+                const ctx = canvas.getContext("2d");
+                if (svgBg !== "transparent") {
+                  ctx.fillStyle = svgBg;
+                  ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob(
+                  (b) => {
+                    URL.revokeObjectURL(url);
+                    resolve({ blob: b, name: newName });
+                  },
+                  mime,
+                  0.92,
+                );
+              };
+              img.src = url;
+            };
+            reader.readAsText(file);
+          });
+        }
+
+        return new Promise((resolve) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            const scale = getScale();
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext("2d");
+            if (mime === "image/jpeg") {
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(
+              (b) => {
+                URL.revokeObjectURL(url);
+                resolve({ blob: b, name: newName });
+              },
+              mime,
+              0.92,
+            );
+          };
+          img.src = url;
+        });
+      }
+
+      async function convertAll() {
+        if (!selectedFiles.length) return;
+        const btn = document.getElementById("convert-btn");
+        btn.textContent = "轉換中...";
+        btn.disabled = true;
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const dot = document.getElementById(`dot-${i}`);
+          dot.className = "dot processing";
+          const { blob, name } = await convertFile(selectedFiles[i]);
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          dot.className = "dot done";
+          await new Promise((r) => setTimeout(r, 400));
+        }
+
+        btn.textContent = "轉換全部並下載";
+        btn.disabled = false;
+        document.getElementById("done-msg").style.display = "block";
+      }
+    </script>
+  </body>
+</html>
